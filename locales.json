@@ -160,7 +160,12 @@
       "musicex Media MID 无效，未发送请求。": "musicex Media MID 无效，未发送请求。",
       "未读取到 QQ 音乐的有效登录状态。请重新登录，播放一次该歌曲，再点击“自动重试”。若 QQ 音乐以管理员运行，请以相同权限启动本软件。": "未读取到 QQ 音乐的有效登录状态。请重新登录，播放一次该歌曲，再点击“自动重试”。若 QQ 音乐以管理员运行，请以相同权限启动本软件。",
       "语言无效。": "语言无效。",
-      "无法保存语言设置。": "无法保存语言设置。"
+      "无法保存语言设置。": "无法保存语言设置。",
+      "检测到 AV3A 全景声。请运行 install_av3a.bat 安装解码器，或设置 AV3A_PATH 后重试。": "检测到 AV3A 全景声。请运行 install_av3a.bat 安装解码器，或设置 AV3A_PATH 后重试。",
+      "AV3A 解码": "AV3A 解码",
+      "AV3A 解码结果不完整或声道布局不受支持。": "AV3A 解码结果不完整或声道布局不受支持。",
+      "兼容转码": "兼容转码",
+      "无法识别音轨编码。请尝试从原播放器导出 PCM WAV。": "无法识别音轨编码。请尝试从原播放器导出 PCM WAV。"
     }
   },
   "zh-TW": {
@@ -324,7 +329,12 @@
       "musicex Media MID 无效，未发送请求。": "musicex Media MID 無效，未傳送請求。",
       "未读取到 QQ 音乐的有效登录状态。请重新登录，播放一次该歌曲，再点击“自动重试”。若 QQ 音乐以管理员运行，请以相同权限启动本软件。": "未讀取到 QQ 音樂的有效登入狀態。請重新登入，播放一次該歌曲，再點選“自動重試”。若 QQ 音樂以管理員執行，請以相同許可權啟動本軟體。",
       "语言无效。": "語言無效。",
-      "无法保存语言设置。": "無法儲存語言設定。"
+      "无法保存语言设置。": "無法儲存語言設定。",
+      "检测到 AV3A 全景声。请运行 install_av3a.bat 安装解码器，或设置 AV3A_PATH 后重试。": "偵測到 AV3A 全景聲。請執行 install_av3a.bat 安裝解碼器，或設定 AV3A_PATH 後重試。",
+      "AV3A 解码": "AV3A 解碼",
+      "AV3A 解码结果不完整或声道布局不受支持。": "AV3A 解碼結果不完整或聲道配置不受支援。",
+      "兼容转码": "相容轉碼",
+      "无法识别音轨编码。请尝试从原播放器导出 PCM WAV。": "無法辨識音軌編碼。請嘗試從原播放器匯出 PCM WAV。"
     }
   },
   "en": {
@@ -488,7 +498,12 @@
       "musicex Media MID 无效，未发送请求。": "Invalid musicex Media MID. No request sent.",
       "未读取到 QQ 音乐的有效登录状态。请重新登录，播放一次该歌曲，再点击“自动重试”。若 QQ 音乐以管理员运行，请以相同权限启动本软件。": "No valid QQ Music session found. Sign in again, play the song once, and choose “Retry automatically”. If QQ Music runs as administrator, launch this app with the same privileges.",
       "语言无效。": "Unsupported language.",
-      "无法保存语言设置。": "Cannot save language preference."
+      "无法保存语言设置。": "Cannot save language preference.",
+      "检测到 AV3A 全景声。请运行 install_av3a.bat 安装解码器，或设置 AV3A_PATH 后重试。": "Audio Vivid (AV3A) detected. Run install_av3a.bat or set AV3A_PATH, then retry.",
+      "AV3A 解码": "AV3A decoding",
+      "AV3A 解码结果不完整或声道布局不受支持。": "Incomplete AV3A audio or unsupported channel layout.",
+      "兼容转码": "Compatibility conversion",
+      "无法识别音轨编码。请尝试从原播放器导出 PCM WAV。": "Unknown audio codec. Try exporting PCM WAV from the original player."
     }
   },
   "ja": {
@@ -652,7 +667,12 @@
       "musicex Media MID 无效，未发送请求。": "musicex の Media MID が無効なため、リクエストは送信しませんでした。",
       "未读取到 QQ 音乐的有效登录状态。请重新登录，播放一次该歌曲，再点击“自动重试”。若 QQ 音乐以管理员运行，请以相同权限启动本软件。": "有効な QQ Music のログイン状態が見つかりません。再ログインし、曲を一度再生してから「自動取得を再試行」を押してください。QQ Music が管理者として実行されている場合は、このアプリも同じ権限で起動してください。",
       "语言无效。": "未対応の言語です。",
-      "无法保存语言设置。": "言語設定を保存できません。"
+      "无法保存语言设置。": "言語設定を保存できません。",
+      "检测到 AV3A 全景声。请运行 install_av3a.bat 安装解码器，或设置 AV3A_PATH 后重试。": "AV3A 音声を検出しました。install_av3a.bat を実行するか、AV3A_PATH を設定して再試行してください。",
+      "AV3A 解码": "AV3A デコード",
+      "AV3A 解码结果不完整或声道布局不受支持。": "AV3A のデコードが不完全か、未対応のチャンネル配置です。",
+      "兼容转码": "互換変換",
+      "无法识别音轨编码。请尝试从原播放器导出 PCM WAV。": "音声形式を識別できません。元のプレーヤーから PCM WAV で書き出してください。"
     }
   }
 }

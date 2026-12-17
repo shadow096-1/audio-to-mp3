@@ -1,0 +1,39 @@
+name: Publish portable Windows packages
+on:
+  push:
+    branches: [main]
+    paths: [version.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get verified Windows runtime
+        run: |
+          curl -fLsS --retry 3 -o base.zip "https://github.com/shadow096-1/audio-to-mp3/releases/download/v1.1.0/AudioToMP3-v1.1.0-Auto-Language-Windows-x64.zip"
+          echo "50b0465dfa33e162d184a544947c1759ccb409e2a5b478ae86486091cf0d94c7  base.zip" | sha256sum -c -
+          unzip -q base.zip 'AudioToMP3-Portable/vendor/*'
+          mv AudioToMP3-Portable/vendor .
+      - name: Verify and package
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src python:3.12-slim-trixie \
+            sh -ec 'apt-get update -qq && apt-get install -y --no-install-recommends ffmpeg flac && python -m unittest discover'
+          node test_ui.cjs
+          python3 package_languages.py base.zip
+          cd dist
+          sha256sum *.zip > SHA256SUMS.txt
+      - name: Create versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(python3 -c 'from version import __version__; print(__version__)')"
+          gh release create "$tag" dist/*.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+            --title "AudioToMP3 $tag · Windows x64" --notes-file RELEASE.md

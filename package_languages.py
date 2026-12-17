@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 import zipfile
 
+from version import __version__
+
 PACKAGES = {
     'zh-CN': ('Chinese-Simplified-zh-CN', '简体中文', 'README.md',
               '完整解压整个文件夹，双击 start_windows.bat。默认使用简体中文。'),
@@ -38,24 +40,32 @@ def build(source, output):
     # Update app source/docs when run from this repository; never bundle dev files or keys.
     allowed = ['server.py', 'converter.py', 'webui.html', 'version.py', 'i18n.py',
                'locales.json', 'README.md', 'README.zh-TW.md', 'README.en.md',
-               'README.ja.md', 'CHANGELOG.md', 'package_languages.py']
+               'README.ja.md', 'CHANGELOG.md', 'package_languages.py',
+               'install_av3a.py', 'install_av3a.bat', 'test_av3a.py', 'test_i18n.py']
     for name in allowed:
         path = Path(__file__).with_name(name)
         if path.is_file():
             original[name] = path.read_bytes()
-    if version not in original['version.py'].decode():
-        raise ValueError('Source and portable base versions differ')
+    if version != __version__ and not (version == '1.1.0' and __version__ == '1.1.1'
+            and hashlib.sha256(source.read_bytes()).hexdigest() ==
+            '50b0465dfa33e162d184a544947c1759ccb409e2a5b478ae86486091cf0d94c7'):
+        raise ValueError('Use the verified v1.1.0 Auto-Language base or a matching version')
+    version = __version__
     original.pop('checksums.sha256', None)
     original.pop('preferences.json', None)
     results = []
-    for language, (slug, label, readme, instruction) in PACKAGES.items():
+    languages = dict(PACKAGES)
+    languages['auto'] = ('Auto-Language', 'Auto', 'README.md',
+                         'Extract the entire folder and run start_windows.bat.')
+    for language, (slug, label, readme, instruction) in languages.items():
         folder = f'AudioToMP3-v{version}-{slug}'
         filename = f'{folder}-Windows-x64.zip'
         target = output / filename
         if target.resolve() == source.resolve():
             raise ValueError('Output must not replace input')
         payload = dict(original)
-        payload['preferences.json'] = (json.dumps({'language': language}) + '\n').encode()
+        if language != 'auto':
+            payload['preferences.json'] = (json.dumps({'language': language}) + '\n').encode()
         payload['START-HERE.txt'] = (f'AudioToMP3 v{version} · {label}\n\n{instruction}\n\n'
                                      f'{readme}\n').encode('utf-8')
         payload['checksums.sha256'] = ''.join(
@@ -67,8 +77,10 @@ def build(source, output):
         with zipfile.ZipFile(target) as archive:
             if archive.testzip() is not None:
                 raise ValueError('Corrupt output archive')
-            config = json.loads(archive.read(folder+'/preferences.json'))
-            assert config == {'language': language}
+            if language == 'auto':
+                assert folder+'/preferences.json' not in archive.namelist()
+            else:
+                assert json.loads(archive.read(folder+'/preferences.json')) == {'language': language}
             # The interpreter, codecs, DLLs and bundled licenses are unchanged.
             for name in ('runtime/python.exe', 'bin/ffmpeg.exe', 'bin/flac.exe',
                          'bin/libFLAC.dll', 'LICENSE'):

@@ -71,11 +71,11 @@ def find_flac():
     return str(Path(candidate).resolve())
 
 
-def run_checked_audio_command(cmd, log_path, cancel, label):
+def run_checked_audio_command(cmd, log_path, cancel, label, *, cwd=None):
     """File-backed logging, cancellation and a strict exit check for both codecs."""
     with log_path.open('w+b') as log:
         try:
-            process = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=log,
+            process = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=log, cwd=cwd,
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
         except OSError as e:
             raise ConversionError(f'无法运行{label}：{e}') from e
@@ -390,6 +390,104 @@ def publish(stage, folder, stem):
             raise
 
 
+def decode_av3a(source, info, work, cancel):
+    """The reference CLI uses narrow fopen on Windows. Pass only ASCII basenames."""
+    exe = 'molan-av3a.exe' if os.name == 'nt' else 'molan-av3a'
+    binary = Path(os.environ.get('AV3A_PATH') or ROOT / 'bin' / exe).resolve()
+    if not binary.is_file():
+        raise ConversionError('检测到 AV3A 全景声。请运行 install_av3a.bat 安装解码器，或设置 AV3A_PATH 后重试。')
+    local = work / 'input.m4a'
+    try:
+        os.link(source, local)
+    except OSError:
+        with source.open('rb') as src, local.open('xb') as dst:
+            while chunk := src.read(1024 * 1024):
+                checkpoint(cancel)
+                dst.write(chunk)
+    wav = work / 'av3a.wav'
+    run_checked_audio_command([str(binary), 'decode', local.name, wav.name],
+                              work / 'av3a.log', cancel, 'AV3A 解码', cwd=work)
+    # MOLAN writes a 44- or 68-byte PCM WAV. Reject truncated or empty output.
+    import wave
+    try:
+        with wave.open(str(wav)) as pcm:
+            channels, width, rate, frames = pcm.getparams()[:4]
+            if (not frames or width != 2 or channels not in (1, 2, 6, 8, 10, 12)
+                    or not rate or (info.length and abs(frames / rate - info.length) > 0.25)
+                    or wav.stat().st_size != (68 if channels > 2 else 44) + frames * width * channels):
+                raise wave.Error()
+    except (OSError, EOFError, wave.Error) as exc:
+        raise ConversionError('AV3A 解码结果不完整或声道布局不受支持。') from exc
+    return wav, channels
+
+
+def stereo_filter(channels):
+    # MOLAN's WAV uses a generic mask. Mix by index for conventional AVS beds:
+    # L/R, center, LFE, then matching left/right surround and height pairs.
+    if channels <= 2:
+        return []
+    weights = {6: [0.707], 8: [0.5, 0.5], 10: [0.707, 0.35, 0.35],
+               12: [0.5, 0.5, 0.35, 0.35]}[channels]
+    sides = []
+    for side in (0, 1):
+        terms = [f'c{side}', '0.707*c2', '0.25*c3']
+        terms.extend(f'{weight}*c{4 + side + 2*i}' for i, weight in enumerate(weights))
+        sides.append(f'c{side}<' + '+'.join(terms))
+    return ['-af', 'pan=stereo|' + '|'.join(sides)]
+
+
+def encode_audio(cmd, source, work, cancel):
+    try:
+        run_checked_audio_command(cmd, work / 'ffmpeg.log', cancel, 'MP3 编码')
+        return
+    except Cancelled:
+        raise
+    except ConversionError as exc:
+        if 'Decoding requested, but no decoder found for: none' not in str(exc):
+            raise
+    checkpoint(cancel)
+    retry = cmd.copy()
+    retry[retry.index('-loglevel') + 1] = 'info'
+    retry[retry.index('-map') + 1] = '0:a:u'
+    pos = retry.index('-i')
+    retry[pos:pos] = ['-nostats', '-abort_on', 'empty_output', '-probesize', '33554432',
+                      '-analyzeduration', '30000000']
+    log = work / 'probe.log'
+    try:
+        # The MP3 muxer refuses ambiguous multiple audio streams.
+        run_checked_audio_command(retry, log, cancel, '兼容转码')
+        return
+    except Cancelled:
+        raise
+    except ConversionError:
+        if not log.exists():
+            raise
+        with log.open('rb') as f:
+            text = f.read(131072).decode('utf-8', 'replace')
+        streams = re.findall(r'^ *Stream #0:\d+[^\r\n]*?Audio: [^\r\n]+', text, re.M)
+        if not streams or ('matches no streams' not in text and not any('none (av3a' in line for line in streams)):
+            raise
+    from mutagen.mp4 import MP4
+    from mutagen import MutagenError
+    try:
+        mp4 = MP4(source)
+    except (MutagenError, OSError, ValueError):
+        mp4 = None
+    if mp4 is None or mp4.info.codec != 'av3a':
+        raise ConversionError('无法识别音轨编码。请尝试从原播放器导出 PCM WAV。\n' +
+                              '\n'.join(s.strip()[:240] for s in streams[:8]))
+    wav, channels = decode_av3a(source, mp4.info, work, cancel)
+    final = cmd.copy()
+    final[final.index('-i') + 1] = str(wav)
+    final[-1:-1] = stereo_filter(channels) + ['-abort_on', 'empty_output']
+    for tag, key in [('©nam', 'title'), ('©ART', 'artist'), ('©alb', 'album'), ('©day', 'date')]:
+        if mp4.get(tag) and not any(arg.startswith(key + '=') for arg in cmd):
+            final[-1:-1] = ['-metadata', f'{key}={mp4[tag][0]}']
+    if mp4.get('trkn'):
+        final[-1:-1] = ['-metadata', f'track={mp4["trkn"][0][0]}']
+    run_checked_audio_command(final, work / 'stereo.log', cancel, 'MP3 编码')
+
+
 def convert_one(source, output, bitrate=320, ffmpeg=None, keys=None, cancel=None):
     source = Path(source).expanduser().resolve()
     folder = Path(output).expanduser().resolve()
@@ -459,7 +557,7 @@ def convert_one(source, output, bitrate=320, ffmpeg=None, keys=None, cancel=None
                 cmd += ['-metadata', f'{field}={value}']
         cmd += [str(stage)]
         try:
-            run_checked_audio_command(cmd, work / 'ffmpeg.log', cancel, 'MP3 编码')
+            encode_audio(cmd, decoded, work, cancel)
         except Cancelled:
             raise
         except ConversionError as e:

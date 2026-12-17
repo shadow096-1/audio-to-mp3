@@ -6,7 +6,7 @@ Windows 10/11 x64 批次音訊轉換工具，支援 NCM、常見 MFLAC/MGG、FLA
 
 ## 下載與使用
 
-在 [v1.1.0 下載頁](https://github.com/shadow096-1/audio-to-mp3/releases/tag/v1.1.0) 按語言選擇完整 Windows x64 懶人包：
+在 [v1.1.1 下載頁](https://github.com/shadow096-1/audio-to-mp3/releases/latest) 按語言選擇完整 Windows x64 懶人包：
 
 | 你的語言 | 選擇檔名中包含 | 開啟時預設語言 |
 | --- | --- | --- |
@@ -24,6 +24,12 @@ Windows 10/11 x64 批次音訊轉換工具，支援 NCM、常見 MFLAC/MGG、FLA
 
 轉換新版 musicex MFLAC/MGG 時，需要讓電腦上的 QQ 音樂保持執行，並登入有該歌曲播放或下載許可權的賬號。程式預設嘗試自動獲取對應資源的 ekey，失敗時可以自動重試或手動填寫。
 
+## AV3A · Audio Vivid
+
+遇到 AV3A（Audio Vivid）M4A 時，請結束程式並執行 `install_av3a.bat`。閱讀授權條款後按 `Y`，安裝程式會從 GitHub 下載並驗證約 70 MB 的原始碼與工具，在本機編譯。也可將 `molan-av3a.exe` 放入 `bin` 或設定 `AV3A_PATH`。重新啟動後，7.1.4 音訊會混合為立體聲 MP3。請為暫存 WAV 預留空間。
+
+[MOLAN-AV3A](https://github.com/baiji6/MOLAN-AV3A) · [UWA Code Sharing Policy](https://github.com/baiji6/MOLAN-AV3A/blob/1564bd332205bb46afee8c643776f833020b94b6/LICENSE) · [w64devkit](https://github.com/skeeto/w64devkit)
+
 ## 多語言支援
 
 支援簡體中文、繁體中文、English、日本語。各語言包首次開啟時預設使用檔名所標語言；僅 Auto-Language 包根據瀏覽器語言自動選擇，不匹配時使用英語。右上角「語言」可即時切換；轉換任務、輸入的 ekey 和位元速率選擇不會因切換而清空。
@@ -36,7 +42,7 @@ Windows 10/11 x64 批次音訊轉換工具，支援 NCM、常見 MFLAC/MGG、FLA
 python converter.py --lang en "song.ncm" -o output
 ```
 
-從 Releases 下載 **v1.1.0** 的完整懶人包即可使用四種語言。升級時請先退出舊程式，再將新版完整解壓到新資料夾；原音訊和既有 MP3 輸出不會被改動。請勿只替換 HTML。
+從 Releases 下載 **v1.1.1** 的完整懶人包即可使用四種語言。升級時請先退出舊程式，再將新版完整解壓到新資料夾；原音訊和既有 MP3 輸出不會被改動。請勿只替換 HTML。
 
 ## 支援範圍
 
@@ -53,7 +59,7 @@ python converter.py --lang en "song.ncm" -o output
 
 部分 FLAC 在完整音訊流後包含額外非音訊尾部，嚴格解碼時會出現 `invalid sync code`。程式使用 Xiph FLAC 解碼器；遇到尾部同步錯誤時，只有實際取樣數、PCM 音訊 MD5 和引數全部匹配、且錯誤發生在完整音訊之後，才接受結果。中途壞幀、取樣不足或校驗失敗會停止轉換。
 
-已透過 40 項測試及真實 MFLAC 樣本的完整轉碼與 MP3 解碼檢查。共用程式碼在 Linux 驗證，Windows 包使用上游官方 x64 程式；不同 Windows 和 QQ 音樂客戶端版本仍可能存在相容性差異。
+已透過 44 項測試及真實 MFLAC 樣本的完整轉碼與 MP3 解碼檢查。共用程式碼在 Linux 驗證，Windows 包使用上游官方 x64 程式；不同 Windows 和 QQ 音樂客戶端版本仍可能存在相容性差異。
 
 ## 資料與執行方式
 
@@ -69,7 +75,7 @@ python converter.py --lang en "song.ncm" -o output
 
 ```sh
 python server.py
-python -m unittest test_converter test_auto_ekey test_server test_i18n
+python -m unittest test_converter test_auto_ekey test_server test_i18n test_av3a
 node test_ui.cjs
 ```
 
